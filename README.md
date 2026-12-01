@@ -100,17 +100,6 @@ docker compose down
 docker compose up -d
 curl http://localhost:8080/users     # пользователь на месте
 ```
-
-## Подтверждение работы (вставить скриншоты / вывод)
-
-- [ ] Вывод `docker compose up -d --build`
-- [ ] Вывод `docker compose ps`
-- [ ] Вывод `demo.sh` / curl-запросов
-- [ ] Вывод `docker compose logs notification-service`
-- [ ] Проверка данных после `down` / `up`
-
-Скриншоты сложить в `docs/screenshots/`.
-
 ## Структура репозитория
 
 ```
