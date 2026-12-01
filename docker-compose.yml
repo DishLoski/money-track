@@ -1,0 +1,79 @@
+services:
+  db:
+    image: postgres:16
+    container_name: db
+    environment:
+      POSTGRES_DB: moneytrack
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - moneytrack-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d moneytrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  users-service:
+    build: ./users-service
+    container_name: users-service
+    environment:
+      ASPNETCORE_URLS: http://+:5001
+      DB_CONNECTION: "Host=db;Port=5432;Database=moneytrack;Username=postgres;Password=postgres"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - moneytrack-net
+
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    environment:
+      ASPNETCORE_URLS: http://+:5003
+    networks:
+      - moneytrack-net
+
+  transactions-service:
+    build: ./transactions-service
+    container_name: transactions-service
+    environment:
+      ASPNETCORE_URLS: http://+:5002
+      DB_CONNECTION: "Host=db;Port=5432;Database=moneytrack;Username=postgres;Password=postgres"
+      USERS_SERVICE_URL: http://users-service:5001
+      NOTIFICATION_SERVICE_URL: http://notification-service:5003
+    depends_on:
+      db:
+        condition: service_healthy
+      users-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    networks:
+      - moneytrack-net
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      USERS_SERVICE_URL: http://users-service:5001
+      TRANSACTIONS_SERVICE_URL: http://transactions-service:5002
+      NOTIFICATION_SERVICE_URL: http://notification-service:5003
+    ports:
+      - "8080:8080"
+    depends_on:
+      - users-service
+      - transactions-service
+      - notification-service
+    networks:
+      - moneytrack-net
+
+networks:
+  moneytrack-net:
+    driver: bridge
+
+volumes:
+  db_data:
